@@ -1,21 +1,46 @@
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec'
 import type { OpenAPIV3_1 } from 'openapi-types'
 import { StatusCodes } from 'http-status-codes'
+import { resolver } from 'hono-openapi'
+import type { ToOpenAPISchemaContext } from '@standard-community/standard-openapi'
+
+type ResolverReturnType = ReturnType<typeof resolver> & {
+  options?: {
+    /**
+     * Override the media type of the request body, if not specified, it will be `application/json` for `json` target and `multipart/form-data` for `form` target.
+     */
+    media?: string
+  } & Partial<ToOpenAPISchemaContext>
+}
+
+type ResponsesWithResolver = {
+  [key: string]: ResponseObjectWithResolver
+}
+
+type ResponseObjectWithResolver =
+  | (Omit<OpenAPIV3_1.ResponseObject, 'content'> & {
+      content?: {
+        [media: string]: MediaTypeObjectWithResolver
+      }
+    })
+  | OpenAPIV3_1.ReferenceObject
+
+type MediaTypeObjectWithResolver = Omit<OpenAPIV3_1.MediaTypeObject, 'schema'> & {
+  schema?: OpenAPIV3_1.ReferenceObject | OpenAPIV3_1.SchemaObject | ResolverReturnType
+}
 
 export function OpenApiResponse<Schema extends StandardSchemaV1 & StandardJSONSchemaV1>(
   code: number,
   description: string,
   schema?: Schema,
-): OpenAPIV3_1.ResponsesObject {
-  const response: OpenAPIV3_1.ResponseObject = {
+): ResponsesWithResolver {
+  const response: ResponseObjectWithResolver = {
     description,
   }
   if (schema) {
     response.content = {
       'application/json': {
-        schema: schema['~standard'].jsonSchema.output({
-          target: 'draft-2020-12',
-        }),
+        schema: resolver(schema),
       },
     }
   }
@@ -24,9 +49,7 @@ export function OpenApiResponse<Schema extends StandardSchemaV1 & StandardJSONSc
   }
 }
 
-export function OpenApiResponses(
-  ...responses: OpenAPIV3_1.ResponsesObject[]
-): OpenAPIV3_1.ResponsesObject {
+export function OpenApiResponses(...responses: ResponsesWithResolver[]): ResponsesWithResolver {
   return Object.assign({}, ...responses)
 }
 
@@ -34,7 +57,7 @@ const createOpenApiResponseByStatusCode = (code: number) => {
   return <Schema extends StandardSchemaV1 & StandardJSONSchemaV1>(
     description: string,
     schema?: Schema,
-  ): OpenAPIV3_1.ResponsesObject => OpenApiResponse(code, description, schema)
+  ): ResponsesWithResolver => OpenApiResponse(code, description, schema)
 }
 
 export const OpenApiContinueResponse = createOpenApiResponseByStatusCode(StatusCodes.CONTINUE)

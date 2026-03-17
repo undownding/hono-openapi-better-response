@@ -1,35 +1,41 @@
-# openapi-better-response
+# hono-openapi-better-response
 
-`openapi-better-response` is a small TypeScript utility library for building OpenAPI 3.1 response objects quickly.
+`hono-openapi-better-response` is a TypeScript utility library for building OpenAPI response objects for `hono-openapi`.
 
-Current version: `1.1.0`.
+Current version: `1.0.0`.
 
 It provides:
 
-- A generic `OpenApiResponse` function that builds a `ResponsesObject` for any status code.
-- A new `OpenApiResponses` function that merges multiple `ResponsesObject` values.
+- A generic `OpenApiResponse` function for any status code.
+- A generic `OpenApiResponses` function to merge multiple response objects.
 - A large set of prebuilt helpers such as `OpenApiOkResponse`, `OpenApiBadRequestResponse`, and `OpenApiInternalServerErrorResponse`.
-- Standard Schema support via the `~standard` JSON Schema output API (targeting `draft-2020-12` for OAS 3.1).
+- Standard Schema integration through `hono-openapi`'s `resolver(schema)`.
 
 ## Installation
 
 Install the package with your preferred package manager:
 
 ```bash
-npm install openapi-better-response
+npm install hono-openapi-better-response
 ```
 
 ```bash
-pnpm add openapi-better-response
+pnpm add hono-openapi-better-response
 ```
 
 ```bash
-yarn add openapi-better-response
+yarn add hono-openapi-better-response
 ```
 
 ```bash
-bun add openapi-better-response
+bun add hono-openapi-better-response
 ```
+
+`hono-openapi-better-response` expects these peer dependencies:
+
+- `hono-openapi`
+- `openapi-types`
+- `typescript`
 
 ## Build (for contributors)
 
@@ -45,7 +51,7 @@ bun run build
 ### 1) Generic function
 
 ```ts
-import { OpenApiResponse } from 'openapi-better-response'
+import { OpenApiResponse } from 'hono-openapi-better-response'
 
 const responses = OpenApiResponse(200, 'Success')
 // => { 200: { description: 'Success' } }
@@ -54,24 +60,20 @@ const responses = OpenApiResponse(200, 'Success')
 ### 2) Status helper
 
 ```ts
-import { OpenApiCreatedResponse } from 'openapi-better-response'
+import { OpenApiCreatedResponse } from 'hono-openapi-better-response'
 
 const responses = OpenApiCreatedResponse('Resource created')
 // => { 201: { description: 'Resource created' } }
 ```
 
-### 3) With Standard Schema (Zod example)
+### 3) With schema (hono-openapi resolver)
 
 If a Standard Schema-compatible object is provided, the library adds:
 
-- `content['application/json'].schema`
-
-The schema is generated from:
-
-- `schema['~standard'].jsonSchema.output({ target: 'draft-2020-12' })`
+- `content['application/json'].schema = resolver(schema)`
 
 ```ts
-import { OpenApiOkResponse } from 'openapi-better-response'
+import { OpenApiOkResponse } from 'hono-openapi-better-response'
 import { z } from 'zod'
 
 const userSchema = z.object({
@@ -92,7 +94,7 @@ import {
   OpenApiOkResponse,
   OpenApiBadRequestResponse,
   OpenApiResponses,
-} from 'openapi-better-response'
+} from 'hono-openapi-better-response'
 
 const responses = OpenApiResponses(
   OpenApiOkResponse('Success'),
@@ -103,13 +105,13 @@ const responses = OpenApiResponses(
 ## API
 
 ```ts
-OpenApiResponse(code: number, description: string, schema?) => OpenAPIV3_1.ResponsesObject
-OpenApiResponses(...responses: OpenAPIV3_1.ResponsesObject[]) => OpenAPIV3_1.ResponsesObject
+OpenApiResponse(code: number, description: string, schema?) => Record<string, OpenAPIV3_1.ResponseObject | OpenAPIV3_1.ReferenceObject>
+OpenApiResponses(...responses: Array<Record<string, OpenAPIV3_1.ResponseObject | OpenAPIV3_1.ReferenceObject>>) => Record<string, OpenAPIV3_1.ResponseObject | OpenAPIV3_1.ReferenceObject>
 ```
 
 - `code`: HTTP status code.
 - `description`: OpenAPI response description.
-- `schema` (optional): a Standard Schema-compatible schema (`@standard-schema/spec`).
+- `schema` (optional): a Standard Schema-compatible schema that can be consumed by `hono-openapi` resolver.
 - `responses`: one or more response objects to merge; later entries override earlier keys when status codes collide.
 
 ## Exported Helper Families
@@ -125,10 +127,11 @@ The package exports helpers for many HTTP status codes:
 All helpers share the same signature:
 
 ```ts
-(description: string, schema?) => OpenAPIV3_1.ResponsesObject
+(description: string, schema?) => Record<string, OpenAPIV3_1.ResponseObject | OpenAPIV3_1.ReferenceObject>
 ```
 
 ## Type Notes
 
 - The library uses `openapi-types` types (`OpenAPIV3_1`).
+- It accepts Standard Schema-compatible inputs and delegates schema conversion to `hono-openapi`.
 - It is authored in TypeScript and ships both ESM and CJS builds.
