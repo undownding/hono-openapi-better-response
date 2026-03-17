@@ -1,12 +1,15 @@
 # openapi-better-response
 
-`openapi-better-response` is a small TypeScript utility library for building OpenAPI 3 response objects quickly.
+`openapi-better-response` is a small TypeScript utility library for building OpenAPI 3.1 response objects quickly.
+
+Current version: `1.1.0`.
 
 It provides:
 
 - A generic `OpenApiResponse` function that builds a `ResponsesObject` for any status code.
+- A new `OpenApiResponses` function that merges multiple `ResponsesObject` values.
 - A large set of prebuilt helpers such as `OpenApiOkResponse`, `OpenApiBadRequestResponse`, and `OpenApiInternalServerErrorResponse`.
-- Standard Schema support via the `~standard` JSON Schema output API (targeting `openapi-3.0`).
+- Standard Schema support via the `~standard` JSON Schema output API (targeting `draft-2020-12` for OAS 3.1).
 
 ## Installation
 
@@ -65,7 +68,7 @@ If a Standard Schema-compatible object is provided, the library adds:
 
 The schema is generated from:
 
-- `schema['~standard'].jsonSchema.output({ target: 'openapi-3.0' })`
+- `schema['~standard'].jsonSchema.output({ target: 'draft-2020-12' })`
 
 ```ts
 import { OpenApiOkResponse } from 'openapi-better-response'
@@ -80,15 +83,34 @@ const userSchema = z.object({
 const responses = OpenApiOkResponse('User fetched', userSchema)
 ```
 
+### 4) Merge multiple responses
+
+Use `OpenApiResponses` to combine multiple response objects into one:
+
+```ts
+import {
+  OpenApiOkResponse,
+  OpenApiBadRequestResponse,
+  OpenApiResponses,
+} from 'openapi-better-response'
+
+const responses = OpenApiResponses(
+  OpenApiOkResponse('Success'),
+  OpenApiBadRequestResponse('Invalid request'),
+)
+```
+
 ## API
 
 ```ts
-OpenApiResponse(code: number, description: string, schema?) => OpenAPIV3.ResponsesObject
+OpenApiResponse(code: number, description: string, schema?) => OpenAPIV3_1.ResponsesObject
+OpenApiResponses(...responses: OpenAPIV3_1.ResponsesObject[]) => OpenAPIV3_1.ResponsesObject
 ```
 
 - `code`: HTTP status code.
 - `description`: OpenAPI response description.
 - `schema` (optional): a Standard Schema-compatible schema (`@standard-schema/spec`).
+- `responses`: one or more response objects to merge; later entries override earlier keys when status codes collide.
 
 ## Exported Helper Families
 
@@ -103,10 +125,10 @@ The package exports helpers for many HTTP status codes:
 All helpers share the same signature:
 
 ```ts
-(description: string, schema?) => OpenAPIV3.ResponsesObject
+(description: string, schema?) => OpenAPIV3_1.ResponsesObject
 ```
 
 ## Type Notes
 
-- The library uses `openapi-types` types (`OpenAPIV3`).
+- The library uses `openapi-types` types (`OpenAPIV3_1`).
 - It is authored in TypeScript and ships both ESM and CJS builds.

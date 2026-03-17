@@ -1,20 +1,20 @@
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec'
-import type { OpenAPIV3 } from 'openapi-types'
+import type { OpenAPIV3_1 } from 'openapi-types'
 import { StatusCodes } from 'http-status-codes'
 
 export function OpenApiResponse<Schema extends StandardSchemaV1 & StandardJSONSchemaV1>(
   code: number,
   description: string,
   schema?: Schema,
-): OpenAPIV3.ResponsesObject {
-  const response: OpenAPIV3.ResponseObject = {
+): OpenAPIV3_1.ResponsesObject {
+  const response: OpenAPIV3_1.ResponseObject = {
     description,
   }
   if (schema) {
     response.content = {
       'application/json': {
         schema: schema['~standard'].jsonSchema.output({
-          target: 'openapi-3.0',
+          target: 'draft-2020-12',
         }),
       },
     }
@@ -24,11 +24,17 @@ export function OpenApiResponse<Schema extends StandardSchemaV1 & StandardJSONSc
   }
 }
 
+export function OpenApiResponses(
+  ...responses: OpenAPIV3_1.ResponsesObject[]
+): OpenAPIV3_1.ResponsesObject {
+  return Object.assign({}, ...responses)
+}
+
 const createOpenApiResponseByStatusCode = (code: number) => {
   return <Schema extends StandardSchemaV1 & StandardJSONSchemaV1>(
     description: string,
     schema?: Schema,
-  ): OpenAPIV3.ResponsesObject => OpenApiResponse(code, description, schema)
+  ): OpenAPIV3_1.ResponsesObject => OpenApiResponse(code, description, schema)
 }
 
 export const OpenApiContinueResponse = createOpenApiResponseByStatusCode(StatusCodes.CONTINUE)
